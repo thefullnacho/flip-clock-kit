@@ -154,12 +154,26 @@ void setup() {
   prefs.begin("flipclock", false);
 
   if (!rtc.begin()) {
-    // No RTC found: blink SOS on the LED and halt. Check the wiring.
+    // No RTC found: fast-blink the LED forever, and every few seconds print
+    // what IS on the I2C bus to serial (115200) so wiring can be diagnosed.
+    // A DS3231 answers at 0x68; ZS-042 boards also have an EEPROM at 0x57.
+    uint32_t lastScan = 0;
     while (true) {
+      if (millis() - lastScan > 3000) {
+        lastScan = millis();
+        Serial.print("RTC not found (expect 0x68 on SDA=21/SCL=22). I2C devices:");
+        int found = 0;
+        for (uint8_t a = 1; a < 127; a++) {
+          Wire.beginTransmission(a);
+          if (Wire.endTransmission() == 0) { Serial.printf(" 0x%02X", a); found++; }
+        }
+        Serial.println(found ? "" : " none (check power, GND, SDA/SCL)");
+      }
       digitalWrite(PIN_LED, HIGH); delay(150);
       digitalWrite(PIN_LED, LOW);  delay(150);
     }
   }
+  Serial.println("RTC found.");
   if (rtc.lostPower()) {
     // RTC battery dead or first boot: start at 12:00, user sets the time.
     rtc.adjust(DateTime(2026, 12, 25, 12, 0, 0));
