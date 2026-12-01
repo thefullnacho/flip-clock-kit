@@ -45,7 +45,7 @@ The firmware is plain Arduino, one file, ~460 lines, no frameworks, no cloud. Op
 - **Never feed 5V into `3V3`.** `3V3` is an *output* that powers the RTC. The jack's 5V goes only to `VIN` and the ULN2003 `+`.
 - **Share the ground.** Jack GND goes to the ULN2003 `−` *and* an ESP32 GND, or the control signals do nothing.
 - **Motor direction depends on the build.** If the minute flaps get pulled backwards instead of falling forwards, set `MOTOR_REVERSE` at the top of the firmware (build #1 needed `true`). No rewiring needed.
-- **Stepper mount needed a washer on each side** to line the stepper gear up with the drum gear. Check mesh before powering it.
+- **Each of the two stepper mounting points needed two washers underneath** (4 per kit) to line the stepper gear up with the drum gear. Misaligned, the teeth jump under load. Check the mesh by hand before powering it: the drum should turn freely with the motor gear disengaged.
 - **Unplug before rewiring.** Moving wires live caused brownout reset loops, and an RTC that drops out mid-run used to make the drums chase 00:00 (fixed: the firmware now restores the RTC to the drums' time).
 - **The RTC keeps time only with a backup cell fitted.** Without one it forgets the time whenever power drops, and the clock resumes from the drums' last position.
 - **Breadboard power rails are often split halfway.** Plug power directly into the pin's column when in doubt.
