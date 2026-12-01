@@ -66,7 +66,6 @@ Preferences prefs;
 int      stepPhase = 0;      // current position in HALF_STEP table
 float    stepCarry = 0.0;    // fractional-step accumulator (drift correction)
 int      shownMinute = -1;   // last minute shown on the drums (0..1439)
-uint32_t lastNvsWrite = 0;
 
 void motorPins(uint8_t a, uint8_t b, uint8_t c, uint8_t d) {
   digitalWrite(PIN_IN1, a);
@@ -104,11 +103,26 @@ int minutesSinceMidnight(const DateTime& t) {
   return t.hour() * 60 + t.minute();
 }
 
-// Persist position cheaply: every 15 min + on every manual set is plenty.
-// (Writing flash on every flip would wear NVS out in about a year.)
+// Persist the drum position after EVERY flip. If NVS lags the drums, the
+// boot fast-forward replays minutes already shown and the clock runs fast
+// (and the drums can only go forward, so it stays fast). NVS is a
+// wear-levelled log: 1440 small writes a day is decades of flash life.
 void savePosition(int mins) {
   prefs.putInt("lastMin", mins);
-  lastNvsWrite = millis();
+}
+
+// Flip the drums one minute and record it. The only place shownMinute
+// moves forward, so the firmware's idea of the drums tracks real flips,
+// never the RTC.
+void flipOne(int delayMs) {
+  flipMinute(delayMs);
+  shownMinute = (shownMinute + 1) % 1440;
+  savePosition(shownMinute);
+}
+
+// RTClib returns garbage fields if an I2C read fails; never act on those.
+bool timeValid(const DateTime& t) {
+  return t.hour() < 24 && t.minute() < 60;
 }
 
 void setup() {
@@ -138,29 +152,42 @@ void setup() {
   // Boot fast-forward: drums may be behind after a power outage.
   // NVS remembers the last shown minute; step forward to RTC time.
   DateTime now = rtc.now();
-  int target = minutesSinceMidnight(now);
+  for (int tries = 0; !timeValid(now) && tries < 10; tries++) {
+    delay(100);
+    now = rtc.now();
+  }
   int last = prefs.getInt("lastMin", -1);
+  bool haveLast = (last >= 0 && last < 1440);
+  if (!timeValid(now)) {
+    // RTC still unreadable: don't guess. loop() catches up once it reads.
+    shownMinute = haveLast ? last : -1;   // -1: adopt first good reading
+    return;
+  }
+  int target = minutesSinceMidnight(now);
 
-  int flips = 0;
-  if (last >= 0) {
-    flips = target - last;
+  if (!haveLast) {
+    // First boot: assume the drums were set to match the RTC.
+    shownMinute = target;
+    savePosition(shownMinute);
+  } else {
+    shownMinute = last;
+    int flips = target - last;
     if (flips < 0) flips += 1440;          // crossed midnight
     if (flips > MAX_BOOT_FLIPS) flips = MAX_BOOT_FLIPS;
+    for (int i = 0; i < flips; i++) flipOne(BOOT_STEP_DELAY_MS);
   }
-  for (int i = 0; i < flips; i++) {
-    flipMinute(BOOT_STEP_DELAY_MS);
-  }
-  shownMinute = target;
-  savePosition(shownMinute);
+  // Any minutes that ticked by during a long fast-forward are caught up
+  // by loop(), which flips every missing minute.
 }
 
-// Advance the RTC by n minutes and drive the drums to match.
+// Advance the RTC by n minutes and drive the drums to match. shownMinute
+// advances flip by flip, so if the real minute rolls over during the ~70 s
+// an hour takes, loop() still sees the gap and flips it.
 void advanceClock(int n) {
   DateTime now = rtc.now();
+  if (!timeValid(now)) return;
   rtc.adjust(now + TimeSpan(n * 60));
-  for (int i = 0; i < n; i++) flipMinute(STEP_DELAY_MS);
-  shownMinute = minutesSinceMidnight(rtc.now());
-  savePosition(shownMinute);
+  for (int i = 0; i < n; i++) flipOne(STEP_DELAY_MS);
 }
 
 // Button helper: returns true once per press, then repeats while held.
@@ -188,18 +215,15 @@ void loop() {
   if (buttonPressed(PIN_BTN_HOUR, hState, hRepeat, hWas)) advanceClock(60);
 
   // Normal operation: flip whenever the RTC minute rolls over.
+  // Any gap, large or small, is flipped in full: skipping minutes would
+  // leave the drums permanently behind.
   DateTime now = rtc.now();
-  int m = minutesSinceMidnight(now);
-  if (shownMinute >= 0 && m != shownMinute) {
+  if (timeValid(now)) {
+    int m = minutesSinceMidnight(now);
+    if (shownMinute < 0) { shownMinute = m; savePosition(m); }
     int n = m - shownMinute;
     if (n < 0) n += 1440;                 // midnight rollover
-    if (n > 0 && n <= 5) {                // small gap: catch up silently
-      for (int i = 0; i < n; i++) flipMinute(STEP_DELAY_MS);
-      shownMinute = m;
-    } else if (n > 5) {                   // large gap (was asleep?): resync
-      shownMinute = m;                    // drums already fast-forwarded at boot
-    }
-    if (millis() - lastNvsWrite > 15UL * 60UL * 1000UL) savePosition(shownMinute);
+    for (int i = 0; i < n; i++) flipOne(STEP_DELAY_MS);
   }
   delay(250);
 }

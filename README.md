@@ -30,7 +30,7 @@ The firmware is plain Arduino, one file, ~250 lines, no frameworks, no cloud. Op
 - **Gear alignment matters more than the code.** When assembling, line the gears up so the hour flips exactly on the hour — if the hour gear sits slightly ahead, it'll flip early and the catch won't stop the flap from falling. Get this right mechanically; no firmware fixes it.
 - Don't panic if a minute occasionally doesn't flip a flap and the next one flips two: that's print tolerance, not a bug. It averages out.
 - Coils de-energize between flips — no heat, no holding current, no buzz.
-- Position is saved to flash every 15 minutes and on every button press, so a power outage costs at most a short catch-up on boot.
+- The drum position is saved to flash after every flip (NVS is wear-levelled, so this is decades of flash life), so after a power outage the clock fast-forwards from exactly where it stopped.
 
 **Ideas, easiest first:**
 1. **Night silence** — skip flips between midnight and 6 AM (the RTC knows the time; the drums just wait).
