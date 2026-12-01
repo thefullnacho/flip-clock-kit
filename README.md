@@ -42,7 +42,7 @@ The firmware is plain Arduino, one file, ~250 lines, no frameworks, no cloud. Op
 - **Unplug before rewiring.** Moving wires live caused brownout reset loops, and an RTC that drops out mid-run used to make the drums chase 00:00 (fixed: the firmware now restores the RTC to the drums' time).
 - **The RTC keeps time only with a backup cell fitted.** Without one it forgets the time whenever power drops, and the clock resumes from the drums' last position.
 - **Breadboard power rails are often split halfway.** Plug power directly into the pin's column when in doubt.
-- **The serial monitor (115200) tells you what's wrong:** a missing RTC prints an I2C scan and the SDA/SCL line levels; boot prints the RTC time and drum position. Commands: `p` status, `n`/`N` nudge drums 1/10, `m`/`H` clock +1 min/+1 h, `t`/`s` motor test.
+- **The serial monitor (115200) tells you what's wrong:** a missing RTC prints an I2C scan and the SDA/SCL line levels; boot prints the RTC time and drum position. Commands: `p` status, `n`/`N` nudge drums 1/10, `m`/`H` clock +1 min/+1 h, `t`/`s` motor test, `d HHMM` record what the flaps show, `T HHMM` set the time.
 
 **Ideas, easiest first:**
 1. **Night silence** — skip flips between midnight and 6 AM (the RTC knows the time; the drums just wait).

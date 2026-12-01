@@ -356,6 +356,8 @@ void handleButtons() {
 //   m = clock +1 minute, H = clock +1 hour (like the M+ / H+ buttons)
 //   t = motor test: ~90 degrees at normal speed (~8 s), drums only
 //   s = same at quarter speed (more torque, easier to watch)
+//   d HHMM = record what the flaps actually show (nothing moves)
+//   T HHMM = set the clock to HH:MM; the flaps catch up, forward only
 void printStatus() {
   DateTime now = rtc.now();
   Serial.printf("RTC %02d:%02d:%02d, drums %02d:%02d%s\n",
@@ -379,8 +381,35 @@ void serialCommands() {
         Serial.println("Motor test done.");
         break;
       }
+      case 'd': {   // d HHMM: the flaps show HH:MM (nothing moves)
+        int v = Serial.parseInt();
+        if (v < 0 || v / 100 > 23 || v % 100 > 59) { Serial.println("Use d HHMM"); break; }
+        shownMinute = (v / 100) * 60 + v % 100;
+        savePosition(shownMinute);
+        // Clock adopts the flaps' time too, so nothing has to move. Use
+        // T HHMM afterwards to set the real time (flaps catch up forward).
+        rtc.adjust(DateTime(2026, 12, 25, v / 100, v % 100, 0));
+        Serial.printf("OK: flaps recorded as %02d:%02d, clock set to match.\n", v / 100, v % 100);
+        printStatus();
+        break;
+      }
+      case 'T': {   // T HHMM: set the clock; flaps then catch up (forward only)
+        int v = Serial.parseInt();
+        if (v < 0 || v / 100 > 23 || v % 100 > 59) { Serial.println("Use T HHMM"); break; }
+        int target = (v / 100) * 60 + v % 100;
+        int ahead = (target - shownMinute + 1440) % 1440;
+        if (ahead > 720) {
+          Serial.printf("Refusing: the flaps would have to flip %d times to get there. "
+                        "Use d HHMM to record what the flaps show first.\n", ahead);
+          break;
+        }
+        rtc.adjust(DateTime(2026, 12, 25, v / 100, v % 100, 0));
+        Serial.printf("OK: time set to %02d:%02d, flaps catching up %d flips.\n",
+                      v / 100, v % 100, ahead);
+        break;
+      }
       case '\r': case '\n': case ' ': break;
-      default: Serial.println("Commands: p n N m H t s"); break;
+      default: Serial.println("Commands: p n N m H t s, d HHMM, T HHMM"); break;
     }
   }
 }
@@ -408,7 +437,18 @@ void loop() {
       if (shownMinute < 0) { shownMinute = m; savePosition(m); }
       int n = m - shownMinute;
       if (n < 0) n += 1440;               // midnight rollover
-      for (int i = 0; i < n; i++) flipOne(STEP_DELAY_MS);
+      if (n > 720) {
+        // More than 12 h "behind" while running really means the flaps are
+        // AHEAD (clock set back, or flaps recorded ahead). Never spin most
+        // of a day: wait for the time to catch up with the flaps instead.
+        static uint32_t lastWarn = 0;
+        if (millis() - lastWarn > 60000UL) {
+          lastWarn = millis();
+          Serial.printf("Flaps are %d min ahead of the clock: waiting.\n", 1440 - n);
+        }
+      } else {
+        for (int i = 0; i < n; i++) flipOne(STEP_DELAY_MS);
+      }
     }
   }
 
