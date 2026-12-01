@@ -31,6 +31,10 @@ const float STEPS_PER_FLIP = 136.5; // half-steps of the 28BYJ-48 per 1-min flip
                                    // Tuny's reference used 136; community tuning
                                    // lands ~136.53 (8190 steps/hour). Start here,
                                    // calibrate per build -- see README.
+const bool  MOTOR_REVERSE  = false;   // true if the drums turn the wrong way
+                                      // (depends on how the motor is mounted;
+                                      // same effect as swapping IN1<->IN4 and
+                                      // IN2<->IN3, without rewiring)
 const int   STEP_DELAY_MS  = 8;       // ms per half-step during normal flips
 const int   BOOT_STEP_DELAY_MS = 4;   // faster during boot fast-forward
 const int   MAX_BOOT_FLIPS = 1440;   // cap boot fast-forward at 24h of flips
@@ -102,7 +106,7 @@ void stepMotor(float steps, int delayMs) {
   if (stepCarry >= 1.0) { whole += 1; stepCarry -= 1.0; }
 
   for (int i = 0; i < whole; i++) {
-    stepPhase = (stepPhase + 1) % 8;
+    stepPhase = (stepPhase + (MOTOR_REVERSE ? 7 : 1)) % 8;   // 7 = one step back
     motorPins(HALF_STEP[stepPhase][0], HALF_STEP[stepPhase][1],
               HALF_STEP[stepPhase][2], HALF_STEP[stepPhase][3]);
     delay(delayMs);
