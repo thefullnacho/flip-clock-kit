@@ -161,6 +161,20 @@ void setup() {
     while (true) {
       if (millis() - lastScan > 3000) {
         lastScan = millis();
+        // Idle I2C lines must sit HIGH (the RTC board's pull-ups). A line
+        // reading LOW means it's shorted to GND, or the RTC is unpowered and
+        // its pull-ups are dragging the bus down.
+        Wire.end();
+        pinMode(21, INPUT); pinMode(22, INPUT);
+        delay(5);
+        int sda = digitalRead(21), scl = digitalRead(22);
+        pinMode(21, INPUT_PULLUP); pinMode(22, INPUT_PULLUP);
+        delay(5);
+        int sdaPU = digitalRead(21), sclPU = digitalRead(22);
+        Serial.printf("Lines idle: SDA=%s SCL=%s (with ESP32 pull-up: SDA=%s SCL=%s)\n",
+                      sda ? "HIGH" : "LOW", scl ? "HIGH" : "LOW",
+                      sdaPU ? "HIGH" : "LOW", sclPU ? "HIGH" : "LOW");
+        Wire.begin();
         Serial.print("RTC not found (expect 0x68 on SDA=21/SCL=22). I2C devices:");
         int found = 0;
         for (uint8_t a = 1; a < 127; a++) {
