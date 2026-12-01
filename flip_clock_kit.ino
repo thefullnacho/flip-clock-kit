@@ -208,6 +208,14 @@ void setup() {
     return;
   }
   int target = minutesSinceMidnight(now);
+  {
+    int ff = haveLast ? (target - last + 1440) % 1440 : 0;
+    if (ff > MAX_BOOT_FLIPS) ff = MAX_BOOT_FLIPS;
+    Serial.printf("RTC time %02d:%02d. Drums %s %02d:%02d. Boot fast-forward: %d flips.\n",
+                  target / 60, target % 60,
+                  haveLast ? "saved at" : "assumed to show (first boot)",
+                  (haveLast ? last : target) / 60, (haveLast ? last : target) % 60, ff);
+  }
 
   if (!haveLast) {
     // First boot: assume the drums were set to match the RTC.
