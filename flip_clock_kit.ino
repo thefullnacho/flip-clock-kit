@@ -190,40 +190,139 @@ void advanceClock(int n) {
   for (int i = 0; i < n; i++) flipOne(STEP_DELAY_MS);
 }
 
-// Button helper: returns true once per press, then repeats while held.
-bool buttonPressed(int pin, uint32_t &lastState, uint32_t &lastRepeat, bool &wasDown) {
-  bool down = (digitalRead(pin) == LOW);
-  uint32_t t = millis();
-  bool fire = false;
-  if (down && !wasDown) {                 // fresh press
-    fire = true; lastRepeat = t;
-  } else if (down && wasDown && t - lastRepeat > 350 && t - lastState > 800) {
-    fire = true; lastRepeat = t;          // held: repeat
+// ---------------------------------------------------------------------------
+// Buttons
+//
+// Normal mode:  M+ = clock forward 1 minute, H+ = clock forward 1 hour.
+//               Tap acts on release; hold to repeat.
+// Nudge mode:   hold BOTH buttons ~2 s to enter (LED stays on). Now M+ / H+
+//               turn the DRUMS ONLY, 1 minute / 1 hour, without touching the
+//               time. Use it when the drums show the wrong time but the clock
+//               is right (e.g. the motor slipped). Hold both again to leave,
+//               or it leaves by itself after a minute of no presses.
+// ---------------------------------------------------------------------------
+const uint32_t DEBOUNCE_MS     = 30;
+const uint32_t HOLD_MS         = 800;    // held this long alone: start repeating
+const uint32_t REPEAT_MS       = 350;
+const uint32_t COMBO_MS        = 2000;   // both held this long: toggle nudge mode
+const uint32_t NUDGE_TIMEOUT_MS = 60000;
+
+struct Button {
+  int      pin;
+  bool     raw = false, stable = false;   // true = pressed
+  uint32_t rawSince = 0, downSince = 0, lastRepeat = 0;
+  bool     repeating = false;             // repeats fired: release is not a tap
+  bool     suppressed = false;            // part of a combo: ignore until released
+};
+
+Button btnMin{PIN_BTN_MIN};
+Button btnHour{PIN_BTN_HOUR};
+
+enum Press { NONE, TAP, REPEAT };
+
+// Debounce. Returns true when the settled state changed this call.
+bool updateButton(Button& b, uint32_t t) {
+  bool r = (digitalRead(b.pin) == LOW);
+  if (r != b.raw) { b.raw = r; b.rawSince = t; }
+  if (b.raw != b.stable && t - b.rawSince >= DEBOUNCE_MS) {
+    b.stable = b.raw;
+    if (b.stable) { b.downSince = t; b.repeating = false; }
+    return true;
   }
-  if (down && !wasDown) lastState = t;
-  wasDown = down;
-  // crude debounce: ignore state younger than 40ms on release
-  return fire;
+  return false;
 }
 
-uint32_t hState=0, hRepeat=0, mState=0, mRepeat=0;
-bool hWas=false, mWas=false;
+Press buttonEvent(Button& b, bool changed, uint32_t t) {
+  if (changed && !b.stable) {             // released
+    bool wasTap = !b.repeating && !b.suppressed;
+    b.suppressed = false;
+    return wasTap ? TAP : NONE;
+  }
+  // Repeat only while the pin reads pressed right now: an hour of flips
+  // blocks ~69 s, and a release during that must not fire one more repeat
+  // while the debounce catches up.
+  if (b.suppressed || !b.stable || !b.raw) return NONE;
+  if (t - b.downSince >= HOLD_MS && (!b.repeating || t - b.lastRepeat >= REPEAT_MS)) {
+    b.repeating = true;
+    b.lastRepeat = t;
+    return REPEAT;
+  }
+  return NONE;
+}
+
+bool     nudgeMode = false;
+uint32_t nudgeLastUse = 0;
+uint32_t comboSince = 0;
+bool     comboFired = false;
+uint32_t lastTimeCheck = 0;
+
+// Drums only: flip without touching the RTC or shownMinute. The flips
+// correct a physical error, so the firmware's idea of the drums is unchanged.
+void nudgeDrums(int n) {
+  for (int i = 0; i < n; i++) flipMinute(STEP_DELAY_MS);
+  nudgeLastUse = millis();
+}
+
+void setNudgeMode(bool on) {
+  nudgeMode = on;
+  nudgeLastUse = millis();
+  // Three quick blinks on entry, one long on exit; LED then mirrors the mode.
+  for (int i = 0; i < (on ? 3 : 1); i++) {
+    digitalWrite(PIN_LED, HIGH); delay(on ? 120 : 600);
+    digitalWrite(PIN_LED, LOW);  delay(120);
+  }
+}
+
+void handleButtons() {
+  uint32_t t = millis();
+  bool chM = updateButton(btnMin, t);
+  bool chH = updateButton(btnHour, t);
+
+  if (btnMin.stable && btnHour.stable) {
+    // Both down: this is a combo, never a time change.
+    btnMin.suppressed = btnHour.suppressed = true;
+    if (comboSince == 0) comboSince = t ? t : 1;
+    if (!comboFired && t - comboSince >= COMBO_MS) {
+      comboFired = true;
+      setNudgeMode(!nudgeMode);
+    }
+  } else {
+    comboSince = 0;
+    comboFired = false;
+  }
+
+  Press pM = buttonEvent(btnMin, chM, t);
+  Press pH = buttonEvent(btnHour, chH, t);
+
+  if (nudgeMode) {
+    if (pM != NONE) nudgeDrums(1);
+    if (pH != NONE) nudgeDrums(60);
+    if (millis() - nudgeLastUse > NUDGE_TIMEOUT_MS) setNudgeMode(false);
+  } else {
+    if (pM != NONE) advanceClock(1);
+    if (pH != NONE) advanceClock(60);
+  }
+}
 
 void loop() {
-  // Time-set buttons.
-  if (buttonPressed(PIN_BTN_MIN, mState, mRepeat, mWas)) advanceClock(1);
-  if (buttonPressed(PIN_BTN_HOUR, hState, hRepeat, hWas)) advanceClock(60);
+  handleButtons();
 
-  // Normal operation: flip whenever the RTC minute rolls over.
+  // Normal operation: flip whenever the RTC minute rolls over. Runs in
+  // nudge mode too, so the drums keep time while you correct them.
   // Any gap, large or small, is flipped in full: skipping minutes would
   // leave the drums permanently behind.
-  DateTime now = rtc.now();
-  if (timeValid(now)) {
-    int m = minutesSinceMidnight(now);
-    if (shownMinute < 0) { shownMinute = m; savePosition(m); }
-    int n = m - shownMinute;
-    if (n < 0) n += 1440;                 // midnight rollover
-    for (int i = 0; i < n; i++) flipOne(STEP_DELAY_MS);
+  if (millis() - lastTimeCheck >= 250) {
+    lastTimeCheck = millis();
+    DateTime now = rtc.now();
+    if (timeValid(now)) {
+      int m = minutesSinceMidnight(now);
+      if (shownMinute < 0) { shownMinute = m; savePosition(m); }
+      int n = m - shownMinute;
+      if (n < 0) n += 1440;               // midnight rollover
+      for (int i = 0; i < n; i++) flipOne(STEP_DELAY_MS);
+    }
   }
-  delay(250);
+
+  digitalWrite(PIN_LED, nudgeMode ? HIGH : LOW);
+  delay(10);   // poll fast enough to catch quick taps
 }

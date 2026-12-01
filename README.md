@@ -20,6 +20,8 @@ A build-it-yourself flip clock. You put it together, it tells the time, that's t
 
 Done. The DS3231's coin cell keeps time through power outages; on return it fast-forwards the drums to catch up. If the clock ever disagrees with your phone, the buttons are the whole interface.
 
+**If the flaps show the wrong time but the clock was right** (say the motor slipped and it's a few minutes behind): hold **both buttons** for 2 seconds. The light on the board blinks three times and stays on: that's nudge mode. Now **M+** and **H+** turn only the flaps, a minute or an hour at a time, without changing the time. Tap until the flaps match, then hold both buttons again to leave (or just wait a minute, it leaves on its own). Nudge only moves forward, so if the flaps are *ahead*, wait for the real time to catch up instead.
+
 ### Path B — "I want to tinker"
 
 The firmware is plain Arduino, one file, ~250 lines, no frameworks, no cloud. Open `firmware/flip_clock_kit/flip_clock_kit.ino` and it's all there.
@@ -46,7 +48,7 @@ If you'd rather describe what you want than write it: this repo is written to be
 > - ESP32 dev board (Arduino framework). I2C: SDA=GPIO21, SCL=GPIO22.
 > - DS3231 RTC on I2C (battery-backed). Source of truth for time. RTClib.
 > - 28BYJ-48 stepper via ULN2003 driver: IN1=GPIO16, IN2=GPIO17, IN3=GPIO5, IN4=GPIO18. Half-step drive, 8-step sequence, de-energized between moves.
-> - Buttons (to GND, INPUT_PULLUP): HOUR=GPIO32, MIN=GPIO33. Short press steps once; hold repeats.
+> - Buttons (to GND, INPUT_PULLUP): HOUR=GPIO32, MIN=GPIO33. Debounced; tap acts on release, hold repeats. Both held 2 s toggles nudge mode (drums move, RTC doesn't; auto-exits after 60 s idle). Logic lives in `handleButtons()`.
 > - Built-in LED on GPIO2 blinks per flip. 5V 2A barrel-jack supply.
 > - `firmware/flip_clock_kit/flip_clock_kit.ino` is the entire firmware (~250 lines).
 > - Key functions: `flipMinute()` (one drum flip), `advanceClock(n)` (move RTC + drums n minutes), `stepMotor(steps, delayMs)` (raw drive with fractional-step drift correction).
