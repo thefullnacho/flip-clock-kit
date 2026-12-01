@@ -34,6 +34,16 @@ The firmware is plain Arduino, one file, ~250 lines, no frameworks, no cloud. Op
 - Coils de-energize between flips — no heat, no holding current, no buzz.
 - The drum position is saved to flash after every flip (NVS is wear-levelled, so this is decades of flash life), so after a power outage the clock fast-forwards from exactly where it stopped.
 
+**Gotchas from build #1** (check these on every kit):
+- **VIN, not VN.** The 5V pin is `VIN`, at the USB end of the header. `VN` (at the far end, next to `VP` and `EN`) is GPIO39, a 3.3V input. 5V on `VN` doesn't power the board and can damage the pin.
+- **Never feed 5V into `3V3`.** `3V3` is an *output* that powers the RTC. The jack's 5V goes only to `VIN` and the ULN2003 `+`.
+- **Share the ground.** Jack GND goes to the ULN2003 `−` *and* an ESP32 GND, or the control signals do nothing.
+- **Stepper mount needed a washer on each side** to line the stepper gear up with the drum gear. Check mesh before powering it.
+- **Unplug before rewiring.** Moving wires live caused brownout reset loops, and an RTC that drops out mid-run used to make the drums chase 00:00 (fixed: the firmware now restores the RTC to the drums' time).
+- **The RTC keeps time only with a backup cell fitted.** Without one it forgets the time whenever power drops, and the clock resumes from the drums' last position.
+- **Breadboard power rails are often split halfway.** Plug power directly into the pin's column when in doubt.
+- **The serial monitor (115200) tells you what's wrong:** a missing RTC prints an I2C scan and the SDA/SCL line levels; boot prints the RTC time and drum position. Commands: `p` status, `n`/`N` nudge drums 1/10, `m`/`H` clock +1 min/+1 h, `t`/`s` motor test.
+
 **Ideas, easiest first:**
 1. **Night silence** — skip flips between midnight and 6 AM (the RTC knows the time; the drums just wait).
 2. **WiFi + NTP** — add WiFiManager and NTP sync, keep the DS3231 as fallback. The `advanceClock()` function is the seam: point NTP at it.

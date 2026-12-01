@@ -189,8 +189,14 @@ void setup() {
   }
   Serial.println("RTC found.");
   if (rtc.lostPower()) {
-    // RTC battery dead or first boot: start at 12:00, user sets the time.
-    rtc.adjust(DateTime(2026, 12, 25, 12, 0, 0));
+    // RTC lost its time (no/dead battery, or first boot). The drums' last
+    // saved position is a far better guess than any fixed time: adopting
+    // it means nothing spins, and the user corrects it with the buttons.
+    int saved = prefs.getInt("lastMin", -1);
+    int start = (saved >= 0 && saved < 1440) ? saved : 12 * 60;
+    rtc.adjust(DateTime(2026, 12, 25, start / 60, start % 60, 0));
+    Serial.printf("RTC had lost its time: set to %02d:%02d to match the drums.\n",
+                  start / 60, start % 60);
   }
 
   // Boot fast-forward: drums may be behind after a power outage.
@@ -344,18 +350,37 @@ void handleButtons() {
   }
 }
 
-// Bench test over serial (115200). Drums only, like nudge mode, so use it
-// before the mechanism is fitted or re-align with nudge afterwards.
-//   t = turn the motor ~90 degrees at normal speed (~8 s)
-//   s = same at quarter speed (more torque, easier to see)
+// Bench commands over serial (115200), for building and testing a kit:
+//   p = print RTC time and where the firmware thinks the drums are
+//   n = nudge drums 1 minute, N = nudge 10 (drums only, time unchanged)
+//   m = clock +1 minute, H = clock +1 hour (like the M+ / H+ buttons)
+//   t = motor test: ~90 degrees at normal speed (~8 s), drums only
+//   s = same at quarter speed (more torque, easier to watch)
+void printStatus() {
+  DateTime now = rtc.now();
+  Serial.printf("RTC %02d:%02d:%02d, drums %02d:%02d%s\n",
+                now.hour(), now.minute(), now.second(),
+                shownMinute / 60, shownMinute % 60, nudgeMode ? ", nudge mode" : "");
+}
+
 void serialCommands() {
   while (Serial.available()) {
     char c = Serial.read();
-    if (c == 't' || c == 's') {
-      int d = (c == 't') ? STEP_DELAY_MS : STEP_DELAY_MS * 4;
-      Serial.printf("Motor test: 1024 half-steps at %d ms each...\n", d);
-      stepMotor(1024, d);
-      Serial.println("Motor test done.");
+    switch (c) {
+      case 'p': printStatus(); break;
+      case 'n': nudgeDrums(1);  printStatus(); break;
+      case 'N': nudgeDrums(10); printStatus(); break;
+      case 'm': advanceClock(1);  printStatus(); break;
+      case 'H': advanceClock(60); printStatus(); break;
+      case 't': case 's': {
+        int d = (c == 't') ? STEP_DELAY_MS : STEP_DELAY_MS * 4;
+        Serial.printf("Motor test: 1024 half-steps at %d ms each...\n", d);
+        stepMotor(1024, d);
+        Serial.println("Motor test done.");
+        break;
+      }
+      case '\r': case '\n': case ' ': break;
+      default: Serial.println("Commands: p n N m H t s"); break;
     }
   }
 }
@@ -370,6 +395,13 @@ void loop() {
   // leave the drums permanently behind.
   if (millis() - lastTimeCheck >= 250) {
     lastTimeCheck = millis();
+    if (shownMinute >= 0 && rtc.lostPower()) {
+      // The RTC dropped out while we were running (e.g. a loose wire) and
+      // came back at 00:00. Don't chase that: restore it to the drums' time.
+      rtc.adjust(DateTime(2026, 12, 25, shownMinute / 60, shownMinute % 60, 0));
+      Serial.printf("RTC lost power while running: restored to %02d:%02d.\n",
+                    shownMinute / 60, shownMinute % 60);
+    }
     DateTime now = rtc.now();
     if (timeValid(now)) {
       int m = minutesSinceMidnight(now);
