@@ -24,7 +24,13 @@ Done. The DS3231's coin cell keeps time through power outages; on return it fast
 
 ### Path B — "I want to tinker"
 
-The firmware is plain Arduino, one file, ~250 lines, no frameworks, no cloud. Open `firmware/flip_clock_kit/flip_clock_kit.ino` and it's all there.
+The firmware is plain Arduino, one file, ~460 lines, no frameworks, no cloud. Open `firmware/flip_clock_kit/flip_clock_kit.ino` and it's all there.
+
+**Flashing** (USB cable that carries data, not just charge):
+- PlatformIO, from the repo root: `pio run -t upload`, then `pio device monitor` to watch it boot. The port is auto-detected.
+- Arduino IDE: open `firmware/flip_clock_kit/flip_clock_kit.ino`, install **Adafruit RTClib** (it pulls in BusIO), board "ESP32 Dev Module".
+- If the upload can't connect, hold the board's **BOOT** button while it says "Connecting...".
+- After flashing a new kit: set the flaps by hand, then in the serial monitor send `d HHMM` with what they show and `T HHMM` with the real time.
 
 **Things worth knowing before you touch it:**
 - The stepper drives the **minute drum** directly. The hour drum advances mechanically once per minute-drum revolution — the firmware only counts minutes.
@@ -61,7 +67,7 @@ If you'd rather describe what you want than write it: this repo is written to be
 > - 28BYJ-48 stepper via ULN2003 driver: IN1=GPIO16, IN2=GPIO17, IN3=GPIO5, IN4=GPIO18. Half-step drive, 8-step sequence, de-energized between moves.
 > - Buttons (to GND, INPUT_PULLUP): HOUR=GPIO32, MIN=GPIO33. Debounced; tap acts on release, hold repeats. Both held 2 s toggles nudge mode (drums move, RTC doesn't; auto-exits after 60 s idle). Logic lives in `handleButtons()`.
 > - Built-in LED on GPIO2 blinks per flip. 5V 2A barrel-jack supply.
-> - `firmware/flip_clock_kit/flip_clock_kit.ino` is the entire firmware (~250 lines).
+> - `firmware/flip_clock_kit/flip_clock_kit.ino` is the entire firmware (~460 lines). `platformio.ini` at the repo root builds and flashes it.
 > - Key functions: `flipMinute()` (one drum flip), `advanceClock(n)` (move RTC + drums n minutes), `stepMotor(steps, delayMs)` (raw drive with fractional-step drift correction).
 > - Calibration constants at top of file: `MOTOR_REVERSE`, `STEPS_PER_FLIP`, `STEP_DELAY_MS`, `BOOT_STEP_DELAY_MS`, `MAX_BOOT_FLIPS`.
 > - Assumption: hour drum is mechanically linked to the minute drum. If changing to independent hour drive, that assumption lives in `advanceClock()` and the boot fast-forward in `setup()`.
