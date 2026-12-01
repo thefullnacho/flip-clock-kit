@@ -344,7 +344,24 @@ void handleButtons() {
   }
 }
 
+// Bench test over serial (115200). Drums only, like nudge mode, so use it
+// before the mechanism is fitted or re-align with nudge afterwards.
+//   t = turn the motor ~90 degrees at normal speed (~8 s)
+//   s = same at quarter speed (more torque, easier to see)
+void serialCommands() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == 't' || c == 's') {
+      int d = (c == 't') ? STEP_DELAY_MS : STEP_DELAY_MS * 4;
+      Serial.printf("Motor test: 1024 half-steps at %d ms each...\n", d);
+      stepMotor(1024, d);
+      Serial.println("Motor test done.");
+    }
+  }
+}
+
 void loop() {
+  serialCommands();
   handleButtons();
 
   // Normal operation: flip whenever the RTC minute rolls over. Runs in
