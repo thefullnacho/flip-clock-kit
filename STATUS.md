@@ -1,0 +1,29 @@
+# Status
+
+## 2026-12-01
+
+**Changed today**
+- Firmware reviewed and fixed before first flash: three drum/RTC drift bugs (hour button, long catch-ups, position saved only every 15 min), RTC power loss now restores the RTC to the drums' time instead of spinning, never flips most of a day when flaps are ahead.
+- Added: drum-only nudge mode (hold both buttons 2 s), debounced buttons, `MOTOR_REVERSE` per-build setting (build #1 needs `true`), serial bench commands (`p n N m H t s`, `d HHMM`, `T HHMM`), RTC diagnostics on serial (I2C scan, SDA/SCL levels, boot status).
+- `platformio.ini` added; sketch moved to `firmware/flip_clock_kit/`. Flash with `pio run -t upload`.
+- README: flashing steps, new-kit setup, "Gotchas from build #1" (VIN not VN, never 5V into 3V3, shared ground, 2 washers under each stepper mount, motor direction, RTC backup cell, split breadboard rails).
+- Build #1 ran on real time: minute flips land on the minute, hour drive and middle-clip release work at :00.
+
+**In flight**
+- Build #1 has flap stickiness: the :50 to :59 minute flaps hang in pairs (drag on the middle clip) and the hour flap needed a tap after release. Fix is mechanical: light sanding of contact points, then dry PTFE lube.
+- ESP32 is parked in its bootloader with the saved flap position erased, so the next power-up makes zero catch-up flips (first boot assumes flaps show the RTC time).
+- Kits 2 and 3 are printing.
+- Undecided: ship as DIY or pre-assemble and tune each mechanism. Plan either way: every kit runs a full day before it is gifted.
+
+**Next concrete action**
+- After sanding and lube on build #1: power up, set the flaps by hand, then over serial send `d HHMM` (what the flaps show) and `T HHMM` (real time). Start the 24-hour run and watch :50 to :00 and the hour drop.
+
+**[non-production]**
+- [ ] Sand flap contact points and apply dry PTFE lube on build #1 (when the spray arrives)
+- [ ] Print 4 stepper-mount washers (or 2 double-thickness spacers) per kit for kits 2 and 3
+- [ ] Wire the H+ (GPIO32) and M+ (GPIO33) buttons to GND on build #1
+- [ ] Move the ESP32 VIN wire back onto the jack's 5V for standalone running
+- [ ] Inspect build #1's minute-drum catch and flap edges for damage from the backward flips
+- [ ] Check the RTC has a backup cell fitted (and, on a ZS-042 with a CR2032, remove the charging resistor)
+- [ ] Run build #1 for 24 hours and watch the :50 to :00 flips and hour drops
+- [ ] Time build #2, then decide DIY vs pre-assembled
