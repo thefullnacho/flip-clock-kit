@@ -31,7 +31,7 @@ const float STEPS_PER_FLIP = 136.5; // half-steps of the 28BYJ-48 per 1-min flip
                                    // Tuny's reference used 136; community tuning
                                    // lands ~136.53 (8190 steps/hour). Start here,
                                    // calibrate per build -- see README.
-const bool  MOTOR_REVERSE  = false;   // true if the drums turn the wrong way
+const bool  MOTOR_REVERSE  = true;    // true if the drums turn the wrong way
                                       // (depends on how the motor is mounted;
                                       // same effect as swapping IN1<->IN4 and
                                       // IN2<->IN3, without rewiring)
