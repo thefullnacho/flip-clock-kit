@@ -67,6 +67,22 @@ int      stepPhase = 0;      // current position in HALF_STEP table
 float    stepCarry = 0.0;    // fractional-step accumulator (drift correction)
 int      shownMinute = -1;   // last minute shown on the drums (0..1439)
 
+// Button types live up here, before any function: the Arduino build inserts
+// function prototypes above the first function, so types those prototypes
+// mention must already be declared.
+struct Button {
+  int      pin;
+  bool     raw = false, stable = false;   // true = pressed
+  uint32_t rawSince = 0, downSince = 0, lastRepeat = 0;
+  bool     repeating = false;             // repeats fired: release is not a tap
+  bool     suppressed = false;            // part of a combo: ignore until released
+};
+
+Button btnMin{PIN_BTN_MIN};
+Button btnHour{PIN_BTN_HOUR};
+
+enum Press { NONE, TAP, REPEAT };
+
 void motorPins(uint8_t a, uint8_t b, uint8_t c, uint8_t d) {
   digitalWrite(PIN_IN1, a);
   digitalWrite(PIN_IN2, b);
@@ -207,18 +223,6 @@ const uint32_t REPEAT_MS       = 350;
 const uint32_t COMBO_MS        = 2000;   // both held this long: toggle nudge mode
 const uint32_t NUDGE_TIMEOUT_MS = 60000;
 
-struct Button {
-  int      pin;
-  bool     raw = false, stable = false;   // true = pressed
-  uint32_t rawSince = 0, downSince = 0, lastRepeat = 0;
-  bool     repeating = false;             // repeats fired: release is not a tap
-  bool     suppressed = false;            // part of a combo: ignore until released
-};
-
-Button btnMin{PIN_BTN_MIN};
-Button btnHour{PIN_BTN_HOUR};
-
-enum Press { NONE, TAP, REPEAT };
 
 // Debounce. Returns true when the settled state changed this call.
 bool updateButton(Button& b, uint32_t t) {
