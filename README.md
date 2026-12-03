@@ -18,7 +18,7 @@ That's it. The coin cell keeps time while it's unplugged, so when power comes ba
 
 ### Setting the time
 
-**M+** moves the clock forward a minute, **H+** an hour. Hold either one to repeat. The clock only goes forward, so for daylight saving in the autumn, press H+ 23 times. That's about 25 minutes of flipping; it's safe to walk away.
+**M+** moves the clock forward a minute, **H+** an hour. Hold either one to repeat. The clock only goes forward, so for daylight saving in the autumn you go forward 23 hours: press H+, wait for the flipping to stop (about a minute), and repeat, 23 times. Presses while it's flipping are ignored.
 
 ### If the flaps disagree with the clock
 
