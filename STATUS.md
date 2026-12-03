@@ -46,3 +46,6 @@
 **[non-production]**
 - [ ] Watch builds #2 and #3 through 24 hours (:50 to :00 flips and hour drops)
 - [ ] Check the RTC boards for a charging resistor with a non-rechargeable CR2032 fitted (ZS-042), on all three
+- [ ] Note which minutes hang on each clock (same minutes every hour = specific flaps to sand; random = general friction)
+- [ ] When the PTFE spray arrives (Sat/Sun): apply, then compare against the notes
+- [ ] If hours still drift after spray: mark one hour-drum hole at :00, count holes moved by the next :00 (should be 48 / number of hour flaps; double means 12h gearing with 24h tiles)
