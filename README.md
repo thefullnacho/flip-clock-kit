@@ -48,6 +48,7 @@ The firmware is plain Arduino, one file, ~460 lines, no frameworks, no cloud. Op
 - **Each of the two stepper mounting points needed two washers underneath** (4 per kit) to line the stepper gear up with the drum gear. Misaligned, the teeth jump under load. Check the mesh by hand before powering it: the drum should turn freely with the motor gear disengaged.
 - **Unplug before rewiring.** Moving wires live caused brownout reset loops, and an RTC that drops out mid-run used to make the drums chase 00:00 (fixed: the firmware now restores the RTC to the drums' time).
 - **The RTC keeps time only with a backup cell fitted.** Without one it forgets the time whenever power drops, and the clock resumes from the drums' last position.
+- **Label SDA and SCL before you heat-shrink.** Builds #2 and #3 both had them swapped (matching wire colours, one end sleeved before the other was fitted). Swapped, the serial monitor says "RTC not found" with both lines HIGH and no I2C devices. SDA goes to D21, SCL to D22.
 - **Breadboard power rails are often split halfway.** Plug power directly into the pin's column when in doubt.
 - **The serial monitor (115200) tells you what's wrong:** a missing RTC prints an I2C scan and the SDA/SCL line levels; boot prints the RTC time and drum position. Commands: `p` status, `n`/`N` nudge drums 1/10, `m`/`H` clock +1 min/+1 h, `t`/`s` motor test, `d HHMM` record what the flaps show, `T HHMM` set the time.
 

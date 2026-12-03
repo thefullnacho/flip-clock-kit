@@ -27,3 +27,22 @@
 - [ ] Check the RTC has a backup cell fitted (and, on a ZS-042 with a CR2032, remove the charging resistor)
 - [ ] Run build #1 for 24 hours and watch the :50 to :00 flips and hour drops
 - [ ] Time build #2, then decide DIY vs pre-assembled
+
+## 2026-12-03
+
+**Changed today**
+- Decided: all three clocks are given fully assembled, not as DIY kits. The user assembles, tunes, flashes and burns in each one.
+- Builds #2 and #3 assembled, flashed and set to real time. Both turn the same way as build #1 (`MOTOR_REVERSE = true`), so the firmware is identical across all three.
+- Both new builds had SDA/SCL swapped on the RTC; README gotcha added. All three RTCs have coin cells fitted.
+- Build #2 passed 14:00 and 15:00 during its catch-up with clean hour drops.
+
+**In flight**
+- Builds #2 and #3 running from 15:2x / 15:37 on 2026-12-03 (burn-in started).
+- README still describes a DIY kit; needs rewording for an assembled gift.
+
+**Next concrete action**
+- Watch all three through a full day, especially :50 to :00 and the hour drops.
+
+**[non-production]**
+- [ ] Watch builds #2 and #3 through 24 hours (:50 to :00 flips and hour drops)
+- [ ] Check the RTC boards for a charging resistor with a non-rechargeable CR2032 fitted (ZS-042), on all three
