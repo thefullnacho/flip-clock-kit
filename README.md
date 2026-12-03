@@ -14,11 +14,11 @@ A mechanical flip clock, printed, built and tuned by hand as a gift. Plug it in 
 
 ### Plug it in
 
-That's it. The coin cell keeps time while it's unplugged, so when power comes back the clock flips forward on its own to catch up. A long outage means a minute or two of flipping. Let it finish.
+That's it. The coin cell keeps time while it's unplugged, so when power comes back the clock flips forward on its own to catch up. Catching up after a long outage can take several minutes of flipping. Let it finish.
 
 ### Setting the time
 
-**M+** moves the clock forward a minute, **H+** an hour. Hold either one to repeat. The clock only goes forward, so to go back an hour, press H+ 23 times.
+**M+** moves the clock forward a minute, **H+** an hour. Hold either one to repeat. The clock only goes forward. For daylight saving in the autumn, the easy way is to unplug it for an hour and plug it back in, then press M+ until it matches (pressing H+ 23 times works too, but that's about 25 minutes of flipping).
 
 ### If the flaps disagree with the clock
 
