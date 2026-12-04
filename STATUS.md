@@ -49,3 +49,17 @@
 - [ ] Note which minutes hang on each clock (same minutes every hour = specific flaps to sand; random = general friction)
 - [ ] When the PTFE spray arrives (Sat/Sun): apply, then compare against the notes
 - [ ] If hours still drift after spray: mark one hour-drum hole at :00, count holes moved by the next :00 (should be 48 / number of hour flaps; double means 12h gearing with 24h tiles)
+
+## 2026-12-04
+
+**Changed today**
+- First drift log, about 22 hours (2026-12-03 20:02 to 2026-12-04 18:38, hand-logged by the user).
+- Minute drums: no drift on any clock. Each one held a constant offset all day (clock 1 about 16 behind, clock 2 within 1, clock 3 about 7 ahead). Firmware, motor and gears keep time; the offsets come from setup and hand adjustments.
+- Hour drums: clock 3 (12h tiles) stayed 0 to 2 hours off and corrected itself (12 to 3 in one hour). Clocks 1 and 2 (24h tiles) each lost about 10 hours and did not recover, sticking on the same tiles on both clocks (17 and 23; also 00 on clock 1, 01 on clock 2). Clock 1 then ran 7 hours clean.
+
+**Next concrete action**
+- Spray all three this weekend; resync the minute offsets; log another day. If the 24h clocks still lose hours, swap them to 12h tiles.
+
+**[non-production]**
+- [ ] Print 12h hour tiles for clocks 1 and 2 now, as a hedge
+- [ ] After the spray: resync the minutes (clock 1 nudge forward ~16, clock 3 `d`/`T` over USB) and log another day, hours and minutes separately
