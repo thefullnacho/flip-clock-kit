@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Flip Clock Pin Card</title>
+<style>
+@page { size: letter; margin: 0.5in; }
+body { font: 9pt/1.3 Helvetica, Arial, sans-serif; color: #000; background: #fff; margin: 0; }
+.card { width: 3.5in; border: 1px dashed #888; padding: 0.15in; margin: 0 0.15in 0.15in 0; display: inline-block; vertical-align: top; box-sizing: border-box; }
+h1 { font-size: 11pt; margin: 0 0 4px; }
+h2 { font-size: 8.5pt; margin: 6px 0 2px; text-transform: uppercase; letter-spacing: .04em; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: 1px 3px; border-bottom: 1px solid #ddd; }
+td:first-child { font-weight: bold; white-space: nowrap; }
+.warn { font-weight: bold; }
+.small { font-size: 7.5pt; color: #333; }
+</style></head><body>
+<!-- Three copies: cut along the dashed lines, one per clock. -->
+<script>
+const card = `<div class="card">
+<h1>Flip Clock: inside</h1>
+<h2>Power (5V 2A jack)</h2>
+<p class="warn">Jack 5V to ESP32 VIN and ULN2003 +. Never to VN or 3V3.<br>Jack GND to ULN2003 &minus; and ESP32 GND.</p>
+<h2>RTC (DS3231, coin cell)</h2>
+<table><tr><td>VCC</td><td>ESP32 3V3</td></tr><tr><td>GND</td><td>ESP32 GND</td></tr>
+<tr><td>SDA</td><td>D21</td></tr><tr><td>SCL</td><td>D22</td></tr></table>
+<h2>Stepper driver (ULN2003)</h2>
+<table><tr><td>IN1 IN2 IN3 IN4</td><td>D16 D17 D5 D18</td></tr></table>
+<h2>Buttons (to GND)</h2>
+<table><tr><td>H+</td><td>D32</td></tr><tr><td>M+</td><td>D33</td></tr></table>
+<h2>Serial (USB, 115200)</h2>
+<p class="small"><b>p</b> status, <b>n/N</b> nudge flaps 1/10, <b>d HHMM</b> what flaps show, <b>T HHMM</b> set time.<br>
+Firmware: flip_clock_kit.ino, MOTOR_REVERSE = true. "RTC not found" with both lines HIGH: SDA/SCL swapped.</p>
+</div>`;
+document.write(card + card + card);
+</script>
+</body></html>
