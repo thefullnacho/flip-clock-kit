@@ -61,5 +61,5 @@
 - Spray all three this weekend; resync the minute offsets; log another day. If the 24h clocks still lose hours, swap them to 12h tiles.
 
 **[non-production]**
-- [ ] Print 12h hour tiles for clocks 1 and 2 now, as a hedge
+- [ ] Print 12h hour tiles for clocks 1 and 2 (decided 2026-12-04: all three clocks use 12h tiles)
 - [ ] After the spray: resync the minutes (clock 1 nudge forward ~16, clock 3 `d`/`T` over USB) and log another day, hours and minutes separately
