@@ -23,10 +23,14 @@ const card = `<div class="card">
 <tr><td>SDA</td><td>D21</td></tr><tr><td>SCL</td><td>D22</td></tr></table>
 <h2>Stepper driver (ULN2003)</h2>
 <table><tr><td>IN1 IN2 IN3 IN4</td><td>D16 D17 D5 D18</td></tr></table>
-<h2>Buttons (to GND)</h2>
-<table><tr><td>H+</td><td>D32</td></tr><tr><td>M+</td><td>D33</td></tr></table>
+<h2>Set time: BOOT button on the ESP32</h2>
+<table><tr><td>Tap</td><td>+1 minute</td></tr>
+<tr><td>1 s (1 blink)</td><td>+1 hour (spring forward)</td></tr>
+<tr><td>5 s (3 blinks)</td><td>nudge mode: flaps only</td></tr>
+<tr><td>10 s (light on)</td><td>back 1 hour (fall back)</td></tr></table>
+<p class="small">EN restarts (harmless). Never hold BOOT while plugging in; if it won't run, unplug and replug.</p>
 <h2>Serial (USB, 115200)</h2>
-<p class="small"><b>p</b> status, <b>n/N</b> nudge flaps 1/10, <b>d HHMM</b> what flaps show, <b>T HHMM</b> set time.<br>
+<p class="small"><b>p</b> status, <b>n/N</b> nudge flaps 1/10, <b>d HHMM</b> what flaps show, <b>T HHMM</b> set time, <b>B</b> back 1 h.<br>
 Firmware: flip_clock_kit.ino, MOTOR_REVERSE = true. "RTC not found" with both lines HIGH: SDA/SCL swapped.</p>
 </div>`;
 document.write(card + card + card);

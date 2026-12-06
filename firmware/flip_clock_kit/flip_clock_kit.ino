@@ -4,7 +4,8 @@
  * Drives the NotKuro flip-clock mechanism (MakerWorld 908946) in the Tuny
  * case with a single 28BYJ-48 stepper, no WiFi, no Home Assistant, no cloud.
  * Time comes from a DS3231 real-time clock (battery-backed, so it survives
- * power outages). Two buttons set the time. That's the whole product.
+ * power outages). The ESP32's own BOOT button sets the time (optional
+ * external H+/M+ buttons still work). That's the whole product.
  *
  * Board: ESP32 dev board (Arduino framework)
  * RTC:   DS3231 on I2C (SDA=21, SCL=22), CR2032 backup cell
@@ -38,6 +39,10 @@ const bool  MOTOR_REVERSE  = true;    // true if the drums turn the wrong way
 const int   STEP_DELAY_MS  = 8;       // ms per half-step during normal flips
 const int   BOOT_STEP_DELAY_MS = 4;   // faster during boot fast-forward
 const int   MAX_BOOT_FLIPS = 1440;   // cap boot fast-forward at 24h of flips
+const int   DISPLAY_CYCLE  = 720;    // minutes before the flaps repeat:
+                                     // 720 for 12-hour hour tiles, 1440 for 24-hour
+const int   AHEAD_WAIT_MIN = 90;     // flaps up to this far AHEAD of the clock:
+                                     // wait for the time instead of flipping round
 // ---------------------------------------------------------------------------
 
 // ULN2003 inputs -> ESP32 pins (IN1..IN4). Labeled Dupont leads in the kit.
@@ -46,7 +51,10 @@ const int PIN_IN2 = 17;
 const int PIN_IN3 = 5;
 const int PIN_IN4 = 18;
 
-// Time-set buttons, wired to GND, INPUT_PULLUP (press = LOW).
+// The ESP32 board's BOOT button (GPIO0) is the clock's only required button.
+const int PIN_BTN_BOOT = 0;
+
+// Optional external time-set buttons, wired to GND, INPUT_PULLUP (press = LOW).
 const int PIN_BTN_HOUR = 32;   // advances one hour per press
 const int PIN_BTN_MIN  = 33;   // advances one minute per press
 
@@ -84,6 +92,7 @@ struct Button {
 
 Button btnMin{PIN_BTN_MIN};
 Button btnHour{PIN_BTN_HOUR};
+Button btnBoot{PIN_BTN_BOOT};
 
 enum Press { NONE, TAP, REPEAT };
 
@@ -145,6 +154,19 @@ bool timeValid(const DateTime& t) {
   return t.hour() < 24 && t.minute() < 60;
 }
 
+// How many flips bring the flaps to `target`, or -1 if the flaps are a
+// little AHEAD of it (clock set back an hour, or flaps recorded ahead):
+// then the right move is to wait, never to flip all the way round.
+// The flaps look identical every DISPLAY_CYCLE minutes, so shownMinute is
+// re-labelled to the copy just behind target (12 h tiles: 03:00 == 15:00).
+int flipsNeeded(int target) {
+  int gap = ((target - shownMinute) % DISPLAY_CYCLE + DISPLAY_CYCLE) % DISPLAY_CYCLE;
+  if (gap > DISPLAY_CYCLE - AHEAD_WAIT_MIN) return -1;
+  int relabel = ((target - gap) % 1440 + 1440) % 1440;
+  if (relabel != shownMinute) { shownMinute = relabel; savePosition(shownMinute); }
+  return gap;
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_IN1, OUTPUT); pinMode(PIN_IN2, OUTPUT);
@@ -152,6 +174,7 @@ void setup() {
   motorOff();
   pinMode(PIN_BTN_HOUR, INPUT_PULLUP);
   pinMode(PIN_BTN_MIN, INPUT_PULLUP);
+  pinMode(PIN_BTN_BOOT, INPUT_PULLUP);
   pinMode(PIN_LED, OUTPUT);
 
   Wire.begin();  // SDA=21, SCL=22
@@ -218,26 +241,22 @@ void setup() {
     return;
   }
   int target = minutesSinceMidnight(now);
-  {
-    int ff = haveLast ? (target - last + 1440) % 1440 : 0;
-    if (ff > MAX_BOOT_FLIPS) ff = MAX_BOOT_FLIPS;
-    Serial.printf("RTC time %02d:%02d. Drums %s %02d:%02d. Boot fast-forward: %d flips.\n",
-                  target / 60, target % 60,
-                  haveLast ? "saved at" : "assumed to show (first boot)",
-                  (haveLast ? last : target) / 60, (haveLast ? last : target) % 60, ff);
-  }
-
+  int ff = 0;
   if (!haveLast) {
     // First boot: assume the drums were set to match the RTC.
     shownMinute = target;
     savePosition(shownMinute);
   } else {
     shownMinute = last;
-    int flips = target - last;
-    if (flips < 0) flips += 1440;          // crossed midnight
-    if (flips > MAX_BOOT_FLIPS) flips = MAX_BOOT_FLIPS;
-    for (int i = 0; i < flips; i++) flipOne(BOOT_STEP_DELAY_MS);
+    ff = flipsNeeded(target);              // -1: flaps ahead, loop() waits
+    if (ff > MAX_BOOT_FLIPS) ff = MAX_BOOT_FLIPS;
   }
+  Serial.printf("RTC time %02d:%02d. Drums %s %02d:%02d. Boot fast-forward: %d flips%s.\n",
+                target / 60, target % 60,
+                haveLast ? "saved at" : "assumed to show (first boot)",
+                shownMinute / 60, shownMinute % 60, ff < 0 ? 0 : ff,
+                ff < 0 ? " (flaps ahead: waiting)" : "");
+  for (int i = 0; i < ff; i++) flipOne(BOOT_STEP_DELAY_MS);
   // Any minutes that ticked by during a long fast-forward are caught up
   // by loop(), which flips every missing minute.
 }
@@ -252,8 +271,28 @@ void advanceClock(int n) {
   for (int i = 0; i < n; i++) flipOne(STEP_DELAY_MS);
 }
 
+// Clock back one hour (daylight saving ends). Nothing moves: the flaps are
+// now an hour ahead, so loop() waits an hour for the time to catch up.
+void fallBackHour() {
+  DateTime now = rtc.now();
+  if (!timeValid(now)) return;
+  rtc.adjust(now - TimeSpan(3600));
+  Serial.println("Clock back 1 hour: the flaps pause for an hour.");
+}
+
 // ---------------------------------------------------------------------------
 // Buttons
+//
+// BOOT button (on the ESP32 board), acts on RELEASE by how long it was held.
+// The LED blinks as each threshold passes, so you know when to let go:
+//   tap           clock +1 minute        (nudge mode: flaps +1 minute)
+//   hold 1 s      clock +1 hour          (nudge mode: flaps +1 hour)
+//   hold 5 s      enter / leave nudge mode
+//   hold 10 s     clock back 1 hour: the flaps pause for an hour
+// Don't hold BOOT while plugging the clock in: the board starts in its
+// programming mode instead. Unplug and plug back in to recover.
+//
+// Optional external buttons:
 //
 // Normal mode:  M+ = clock forward 1 minute, H+ = clock forward 1 hour.
 //               Tap acts on release; hold to repeat.
@@ -268,6 +307,10 @@ const uint32_t HOLD_MS         = 800;    // held this long alone: start repeatin
 const uint32_t REPEAT_MS       = 350;
 const uint32_t COMBO_MS        = 2000;   // both held this long: toggle nudge mode
 const uint32_t NUDGE_TIMEOUT_MS = 60000;
+const uint32_t BOOT_HOUR_MS    = 1000;
+const uint32_t BOOT_NUDGE_MS   = 5000;
+const uint32_t BOOT_BACK_MS    = 10000;
+int bootStage = 0;   // highest threshold passed during the current BOOT hold
 
 
 // Debounce. Returns true when the settled state changed this call.
@@ -323,8 +366,40 @@ void setNudgeMode(bool on) {
   }
 }
 
+void blinkLed(int times, int onMs) {
+  for (int i = 0; i < times; i++) {
+    digitalWrite(PIN_LED, HIGH); delay(onMs);
+    digitalWrite(PIN_LED, LOW);  delay(150);
+  }
+}
+
+void handleBootButton(uint32_t t) {
+  bool changed = updateButton(btnBoot, t);
+  if (btnBoot.stable) {                    // still held: show thresholds
+    uint32_t held = t - btnBoot.downSince;
+    int stage = held >= BOOT_BACK_MS ? 3 : held >= BOOT_NUDGE_MS ? 2
+              : held >= BOOT_HOUR_MS ? 1 : 0;
+    if (nudgeMode && stage > 2) stage = 2; // no fall-back from nudge mode
+    if (stage > bootStage) {
+      bootStage = stage;
+      if (stage == 1) blinkLed(1, 150);    // one blink: hour
+      if (stage == 2) blinkLed(3, 100);    // three blinks: nudge mode
+      // stage 3: LED stays on (see loop): fall back
+    }
+    return;
+  }
+  if (!changed) return;                    // released just now: act
+  int stage = bootStage;
+  bootStage = 0;
+  if (stage == 3) { fallBackHour(); blinkLed(1, 800); return; }
+  if (stage == 2) { setNudgeMode(!nudgeMode); return; }
+  int mins = (stage == 1) ? 60 : 1;
+  if (nudgeMode) nudgeDrums(mins); else advanceClock(mins);
+}
+
 void handleButtons() {
   uint32_t t = millis();
+  handleBootButton(t);
   bool chM = updateButton(btnMin, t);
   bool chH = updateButton(btnHour, t);
 
@@ -357,7 +432,7 @@ void handleButtons() {
 // Bench commands over serial (115200), for building and testing a kit:
 //   p = print RTC time and where the firmware thinks the drums are
 //   n = nudge drums 1 minute, N = nudge 10 (drums only, time unchanged)
-//   m = clock +1 minute, H = clock +1 hour (like the M+ / H+ buttons)
+//   m = clock +1 minute, H = clock +1 hour, B = clock back 1 hour
 //   t = motor test: ~90 degrees at normal speed (~8 s), drums only
 //   s = same at quarter speed (more torque, easier to watch)
 //   d HHMM = record what the flaps actually show (nothing moves)
@@ -378,6 +453,7 @@ void serialCommands() {
       case 'N': nudgeDrums(10); printStatus(); break;
       case 'm': advanceClock(1);  printStatus(); break;
       case 'H': advanceClock(60); printStatus(); break;
+      case 'B': fallBackHour(); printStatus(); break;
       case 't': case 's': {
         int d = (c == 't') ? STEP_DELAY_MS : STEP_DELAY_MS * 4;
         Serial.printf("Motor test: 1024 half-steps at %d ms each...\n", d);
@@ -401,19 +477,16 @@ void serialCommands() {
         int v = Serial.parseInt();
         if (v < 0 || v / 100 > 23 || v % 100 > 59) { Serial.println("Use T HHMM"); break; }
         int target = (v / 100) * 60 + v % 100;
-        int ahead = (target - shownMinute + 1440) % 1440;
-        if (ahead > 720) {
-          Serial.printf("Refusing: the flaps would have to flip %d times to get there. "
-                        "Use d HHMM to record what the flaps show first.\n", ahead);
-          break;
-        }
         rtc.adjust(DateTime(2026, 12, 25, v / 100, v % 100, 0));
-        Serial.printf("OK: time set to %02d:%02d, flaps catching up %d flips.\n",
-                      v / 100, v % 100, ahead);
+        int n = flipsNeeded(target);
+        if (n < 0) Serial.printf("OK: time set to %02d:%02d; flaps are ahead, waiting.\n",
+                                 v / 100, v % 100);
+        else Serial.printf("OK: time set to %02d:%02d, flaps catching up %d flips.\n",
+                           v / 100, v % 100, n);
         break;
       }
       case '\r': case '\n': case ' ': break;
-      default: Serial.println("Commands: p n N m H t s, d HHMM, T HHMM"); break;
+      default: Serial.println("Commands: p n N m H B t s, d HHMM, T HHMM"); break;
     }
   }
 }
@@ -439,16 +512,15 @@ void loop() {
     if (timeValid(now)) {
       int m = minutesSinceMidnight(now);
       if (shownMinute < 0) { shownMinute = m; savePosition(m); }
-      int n = m - shownMinute;
-      if (n < 0) n += 1440;               // midnight rollover
-      if (n > 720) {
-        // More than 12 h "behind" while running really means the flaps are
-        // AHEAD (clock set back, or flaps recorded ahead). Never spin most
-        // of a day: wait for the time to catch up with the flaps instead.
+      int n = flipsNeeded(m);
+      if (n < 0) {
+        // Flaps a little AHEAD (clock set back, or flaps recorded ahead).
+        // Never spin all the way round: wait for the time to catch up.
         static uint32_t lastWarn = 0;
         if (millis() - lastWarn > 60000UL) {
           lastWarn = millis();
-          Serial.printf("Flaps are %d min ahead of the clock: waiting.\n", 1440 - n);
+          int ahead = ((shownMinute - m) % DISPLAY_CYCLE + DISPLAY_CYCLE) % DISPLAY_CYCLE;
+          Serial.printf("Flaps are %d min ahead of the clock: waiting.\n", ahead);
         }
       } else {
         for (int i = 0; i < n; i++) flipOne(STEP_DELAY_MS);
@@ -456,6 +528,6 @@ void loop() {
     }
   }
 
-  digitalWrite(PIN_LED, nudgeMode ? HIGH : LOW);
+  digitalWrite(PIN_LED, (nudgeMode || bootStage == 3) ? HIGH : LOW);
   delay(10);   // poll fast enough to catch quick taps
 }
