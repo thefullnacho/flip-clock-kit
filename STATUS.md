@@ -77,3 +77,8 @@
 **[non-production]**
 - [ ] Flash all three at assembly; set the two Arkansas clocks to Central time (one hour behind) before packing
 - [ ] Reprint the pin card (now shows the BOOT button) before laminating
+
+**Timeline (set 2026-12-06)**
+- Mon 2026-12-07, delivery 16:00 to 18:00: spray, assemble, flash all three, check the BOOT button by hand, `d`/`T` each clock, start the ~24-hour log that evening.
+- During the log: unplug one clock for a few hours and plug it back in, to prove the power-up catch-up on real hardware (simulated only so far).
+- Tue 2026-12-08 evening: log done. Before unplugging the two Arkansas clocks, hold BOOT 10 s on each (clock back 1 h = Central time). Then enclose, wrap, ship. Target ship date stays about 2026-12-15, so there's about a week of slack.
