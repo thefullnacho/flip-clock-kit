@@ -159,9 +159,11 @@ bool timeValid(const DateTime& t) {
 // then the right move is to wait, never to flip all the way round.
 // The flaps look identical every DISPLAY_CYCLE minutes, so shownMinute is
 // re-labelled to the copy just behind target (12 h tiles: 03:00 == 15:00).
-int flipsNeeded(int target) {
+// At power-up (allowWait = false) the flaps can't be ahead after an outage,
+// whatever its length, so it always catches up forward.
+int flipsNeeded(int target, bool allowWait = true) {
   int gap = ((target - shownMinute) % DISPLAY_CYCLE + DISPLAY_CYCLE) % DISPLAY_CYCLE;
-  if (gap > DISPLAY_CYCLE - AHEAD_WAIT_MIN) return -1;
+  if (allowWait && gap > DISPLAY_CYCLE - AHEAD_WAIT_MIN) return -1;
   int relabel = ((target - gap) % 1440 + 1440) % 1440;
   if (relabel != shownMinute) { shownMinute = relabel; savePosition(shownMinute); }
   return gap;
@@ -248,7 +250,7 @@ void setup() {
     savePosition(shownMinute);
   } else {
     shownMinute = last;
-    ff = flipsNeeded(target);              // -1: flaps ahead, loop() waits
+    ff = flipsNeeded(target, false);       // outage: always catch up forward
     if (ff > MAX_BOOT_FLIPS) ff = MAX_BOOT_FLIPS;
   }
   Serial.printf("RTC time %02d:%02d. Drums %s %02d:%02d. Boot fast-forward: %d flips%s.\n",

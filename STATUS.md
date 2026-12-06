@@ -63,3 +63,17 @@
 **[non-production]**
 - [ ] Print 12h hour tiles for clocks 1 and 2 (decided 2026-12-04: all three clocks use 12h tiles)
 - [ ] After the spray: resync the minutes (clock 1 nudge forward ~16, clock 3 `d`/`T` over USB) and log another day, hours and minutes separately
+
+## 2026-12-06
+
+**Changed today**
+- The ESP32's BOOT button now sets the time (tap +1 min, hold 1 s +1 h, 5 s nudge mode, 10 s clock back 1 h). The H+/M+ switches and their wiring are no longer needed. README and pin card updated.
+- `DISPLAY_CYCLE = 720` for the 12h hour tiles. Power-up always catches up forward, at most 12 hours of flips (about 7 minutes), however long the clock was unplugged. Simulated outages of 11 to 83 hours all land on time.
+
+**In flight**
+- None of the three clocks has the new firmware yet. Flash each one at final assembly, then set the time.
+- Two clocks ship to Arkansas (unplugged for days, Central time). The third goes across the street and can stay running until it's wrapped.
+
+**[non-production]**
+- [ ] Flash all three at assembly; set the two Arkansas clocks to Central time (one hour behind) before packing
+- [ ] Reprint the pin card (now shows the BOOT button) before laminating
