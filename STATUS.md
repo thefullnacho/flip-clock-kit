@@ -82,4 +82,5 @@
 - Mon 2026-12-07, delivery 16:00 to 18:00: spray, assemble, flash all three, check the BOOT button by hand, `d`/`T` each clock, start the ~24-hour log that evening.
 - During the log: unplug one clock for a few hours and plug it back in, to prove the power-up catch-up on real hardware (simulated only so far).
 - Update 2026-12-07 evening: spray tested on a spare hour drum (no haze or softening after 10 min, audibly less drag), all three sprayed. One drum shaft broke during assembly and is reprinting; flashing moves to Tue 2026-12-08 morning, so everything below slips about 12 hours.
-- Wed 2026-12-09 morning: log done. Before unplugging the two Arkansas clocks, hold BOOT 10 s on each (clock back 1 h = Central time). Then enclose, wrap, ship. Target ship date stays about 2026-12-15, so there's about a week of slack.
+- Update 2026-12-08: all three clocks assembled. Flashing moves to early evening 2026-12-08 (watching grandkids during the day).
+- Wed 2026-12-09 evening: log done. Before unplugging the two Arkansas clocks, hold BOOT 10 s on each (clock back 1 h = Central time). Then enclose, wrap, ship. Target ship date stays about 2026-12-15, so there's about a week of slack.
