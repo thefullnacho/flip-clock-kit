@@ -83,4 +83,6 @@
 - During the log: unplug one clock for a few hours and plug it back in, to prove the power-up catch-up on real hardware (simulated only so far).
 - Update 2026-12-07 evening: spray tested on a spare hour drum (no haze or softening after 10 min, audibly less drag), all three sprayed. One drum shaft broke during assembly and is reprinting; flashing moves to Tue 2026-12-08 morning, so everything below slips about 12 hours.
 - Update 2026-12-08: all three clocks assembled. Flashing moves to early evening 2026-12-08 (watching grandkids during the day).
+- 2026-12-08 19:38 to 20:00: all three flashed and set to real time. On clock 1, nudge mode (5 s hold, then 1 s holds) and a tap (+1 min) were checked on hardware. The 10 s hold isn't tested yet: it gets its first real use on the Arkansas clocks Wednesday. Lesson: opening the USB port on Linux restarts the board, and a restart while the flaps are ahead sends it round the 12h face (clock 1 did one 659-flip lap). Read the flaps before setting, and connect once.
+- Log started 2026-12-08 20:00.
 - Wed 2026-12-09 evening: log done. Before unplugging the two Arkansas clocks, hold BOOT 10 s on each (clock back 1 h = Central time). Then enclose, wrap, ship. Target ship date stays about 2026-12-15, so there's about a week of slack.
