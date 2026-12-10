@@ -77,6 +77,8 @@
 **[non-production]**
 - [ ] Flash all three at assembly; set the two Arkansas clocks to Central time (one hour behind) before packing
 - [ ] Reprint the pin card (now shows the BOOT button) before laminating
+- [ ] Print the companion cards
+- [ ] Clock 3: nudge +1 h +1 min to Eastern
 
 **Timeline (set 2026-12-06)**
 - Mon 2026-12-07, delivery 16:00 to 18:00: spray, assemble, flash all three, check the BOOT button by hand, `d`/`T` each clock, start the ~24-hour log that evening.
@@ -86,4 +88,5 @@
 - 2026-12-08 19:38 to 20:00: all three flashed and set to real time. On clock 1, nudge mode (5 s hold, then 1 s holds) and a tap (+1 min) were checked on hardware. The 10 s hold isn't tested yet: it gets its first real use on the Arkansas clocks Wednesday. Lesson: opening the USB port on Linux restarts the board, and a restart while the flaps are ahead sends it round the 12h face (clock 1 did one 659-flip lap). Read the flaps before setting, and connect once.
 - Log started 2026-12-08 20:00.
 - 2026-12-09 morning log: Jackery cut out at 06:30, and at 07:53 all three had caught up with their minutes right (outage catch-up proven on hardware). Minutes steady overnight (+1 to +2, +1, 0). Clocks 1 and 2 sit exactly 1 h behind after hand-adjusting the hour flaps, so they go to Arkansas as Central (fix firmware with `d HHMM`, no 10 s hold). Clock 3's hour seemed to drop between :33 and :43, probably from the same hand-adjusting; hands off from now, then re-check.
+- 2026-12-10 11:41: log closed after 24 h and three power failures; drum offsets unchanged throughout. All three show 1 h behind Eastern. Clocks 1 and 2 ship as they are: their clock chips stay on Eastern and the flaps' fixed 1 h offset is Central, which carries through any outage (power-up flips forward by elapsed time). No 10 s hold, no USB. Clock 3 (stays here) gets nudge mode +1 h +1 min.
 - Wed 2026-12-09 evening: log done. Before unplugging the two Arkansas clocks, hold BOOT 10 s on each (clock back 1 h = Central time). Then enclose, wrap, ship. Target ship date stays about 2026-12-15, so there's about a week of slack.
