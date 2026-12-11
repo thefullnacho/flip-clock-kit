@@ -9,4 +9,5 @@ Tuny's mesh isn't in this repo (MakerWorld's license doesn't allow redistributio
 
 - Cut plane: the inner floor surface (z = -40.35 in Tuny's model coordinates).
 - Four 8 mm bosses in the body and four 2 mm pads on the plate, each with a 4.3 x 2.2 mm magnet pocket. The rear pair sits at x = 30 to clear the power-jack hole.
-- A 1.2 mm locating lip on the plate, 0.3 mm clearance to the walls.
+- A 1.2 mm locating lip on the plate, 0.3 mm clearance to the walls. First test print
+  (2026-12-10) came out a hair tight; for a looser plate add `-D 'CL=0.5'`.
